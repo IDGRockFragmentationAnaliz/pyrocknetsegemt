@@ -1,0 +1,3 @@
+[submodule "netrep/diffusionedge"]
+	path = netrep/diffusionedge
+	url = https://github.com/guhuangai/diffusionedge
