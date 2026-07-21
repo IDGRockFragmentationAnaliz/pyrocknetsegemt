@@ -7,6 +7,8 @@ from torch.utils.data import DataLoader
 import segmentation_models_pytorch as smp
 from torch import nn
 from trainer import Trainer
+from adapter import NumpyAdapter
+from cropper import Cropper
 
 def train():
 
@@ -59,6 +61,10 @@ def train():
         print(f"\nEpoch {epoch}/{epochs}")
         trainer.train()
         save_test_images(model, test_image_folder, train_test_folder, epoch)
+        torch.save(
+            model.state_dict(),
+            f"train_models_test/model_epoch_{epoch:03d}.pth"
+        )
 
 
 def save_test_images(model, test_image_folder: Path, train_test_folder: Path, epoch: int = 0):
@@ -77,17 +83,9 @@ def save_image_test(model, image_path: Path, save_folder=None):
     image = cv2.imread(str(image_path))
     image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
-    tensor = torch.from_numpy(image).float()
-    tensor = tensor.permute(2, 0, 1)       # HWC -> CHW
-    tensor = tensor.unsqueeze(0)           # CHW -> BCHW
-    tensor = tensor / 255.0
-    tensor = tensor.cuda()
-
-    with torch.no_grad():
-        result = model(tensor)
-
-    result = torch.sigmoid(result)
-    result = result.squeeze().cpu().numpy()
+    model = NumpyAdapter(model)
+    model = Cropper(model, 512, 64, display=True)
+    result = model(image)
 
     fig = plt.figure(figsize=(10, 4))
     axs = [
